@@ -12,7 +12,7 @@
 // v12: four hand poses (zyg-major palm, llsan fist x2, depressors claw, platysma stacked palms) re-rendered.
 // Bump when a public/ file keeps its name but changes: cached files are served cache-first (index.html and
 // manifest.webmanifest excepted: both network-first).
-const CACHE = 'fpc-v12';
+const CACHE = 'fpc-v15';
 const MODEL_HOST = 'storage.googleapis.com';
 // Reminder state written by the app (ui/notify.ts); kept across versions.
 const REMINDERS = 'fpc-reminders';
