@@ -10,9 +10,11 @@
 // v10: eye-open inner-out: the stretching fingers close onto the eye line while sliding out (2:37-2:43).
 // v11: 14 stretch clips re-matched to the source motion frame by frame.
 // v12: four hand poses (zyg-major palm, llsan fist x2, depressors claw, platysma stacked palms) re-rendered.
+// v16: a new face for the 3D head and the stretch clips (2026-12-23); both also have a number in their address now, because
+// the worker of the version before still answers the first visit after an update.
 // Bump when a public/ file keeps its name but changes: cached files are served cache-first (index.html and
 // manifest.webmanifest excepted: both network-first).
-const CACHE = 'fpc-v15';
+const CACHE = 'fpc-v16';
 const MODEL_HOST = 'storage.googleapis.com';
 // Reminder state written by the app (ui/notify.ts); kept across versions.
 const REMINDERS = 'fpc-reminders';
@@ -30,6 +32,14 @@ self.addEventListener('activate', (e) => {
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== REMINDERS).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
+});
+
+// What the page loaded before this worker took over (src/offline.ts): kept, so that a device that has opened the app once
+// opens it without a network too. Only files of the app's own address, and only the ones not kept yet.
+self.addEventListener('message', (e) => {
+  const own = new URL('./', self.location.href).href;
+  const keep = ((e.data && e.data.keep) || []).filter((u) => typeof u === 'string' && u.startsWith(own));
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(keep.map((u) => c.match(u).then((hit) => hit || c.add(u).catch(() => undefined))))));
 });
 
 self.addEventListener('fetch', (e) => {
@@ -69,8 +79,9 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
+  // ignoreVary: a file is the same for whoever asks, and one kept by name (above) was asked for without the page's Origin.
   e.respondWith(
-    caches.match(req).then(
+    caches.match(req, { ignoreVary: true }).then(
       (hit) =>
         hit ||
         fetch(req).then((res) => {
